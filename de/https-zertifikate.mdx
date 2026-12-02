@@ -1,0 +1,135 @@
+---
+title: "HTTPS-Zertifikate der CF5-Dienste"
+description: "Welches Zertifikat die CF5-Dienste brauchen, wo es liegen muss, wie sie es finden — und welche Erreichbarkeiten vor der Installation geprüft gehören."
+---
+
+<Info>Gilt für: CenterForce5 · Controller, Recorder, Reporting-Dienst</Info>
+**Kurzantwort.** Ein Zertifikat je Rechner, abgelegt im Computerspeicher
+`LocalMachine\My`. Die Dienste laden es über den **SHA1-Fingerabdruck** — es
+gibt keine PFX-Datei und kein Passwort in der Konfiguration. Der Rechnername
+muss in den DNS-Namen des Zertifikats stehen, denn Clients rufen über den
+Hostnamen auf, nicht über die IP-Adresse.
+
+## Anforderungen an das Zertifikat
+
+| Anforderung | Erläuterung |
+|---|---|
+| **Ablage** | Computerspeicher `LocalMachine\My` |
+| **Auffinden** | über den SHA1-Fingerabdruck (40 Hexzeichen) — keine PFX-Datei, kein Passwort in der Konfiguration |
+| **Privater Schlüssel** | muss vorhanden sein. Fehlt er, **startet der Dienst ohne HTTPS**; die Meldung steht in `OnStart.txt` |
+| **Gültigkeit** | das heutige Datum liegt zwischen Beginn und Ablauf. Der Ablauf steht im Protokoll |
+| **Name** | der Rechnername, kurz oder als FQDN, steht in den DNS-Namen des Zertifikats |
+| **Verwendungszweck** | Server Authentication (`1.3.6.1.5.5.7.3.1`) |
+| **Anzahl** | **ein Zertifikat je Rechner genügt.** Der Reporting-Installer übernimmt sonst das Zertifikat des Recorders (.NET 10) auf demselben Rechner |
+
+> 🔴 **Der stille Ausfall, den man kennen muss:** Fehlt der private Schlüssel,
+> bricht die Installation nicht ab — der Dienst startet einfach **ohne HTTPS**.
+> Wer nicht in `OnStart.txt` sieht, merkt es nicht. Bei einem System, über das
+> Gesprächsaufzeichnungen abrufbar sind, ist das der Unterschied zwischen
+> verschlüsselt und offen.
+
+> **Warum der Hostname und nicht die IP-Adresse:** Die Clients rufen den Dienst
+> über den Namen auf, der im Zertifikat steht — zum Beispiel
+> `rechnername.firma.local`. Ein Aufruf über die IP-Adresse schlägt die
+> Zertifikatsprüfung fehl, auch wenn der Dienst antwortet.
+
+## Welches Zertifikat — und von wem
+
+🔴 **Die Antwort hängt davon ab, wer das Zertifikat prüft.** CF5 hat dafür zwei
+getrennte Fälle, und sie haben verschiedene Anforderungen:
+
+| Fall | Was genügt |
+|---|---|
+| **Kommunikation der Dienste untereinander** (intern) | ein von **onsoft generiertes** Zertifikat genügt — etwa das Testzertifikat des Controller-Skripts |
+| **Web-Applikation** (Zugriff durch Benutzer) | ein **vertrauenswürdiges Zertifikat, das der Kunde bereitstellt** |
+
+> **Warum der Unterschied:** Zwischen den Diensten prüft kein Browser. Dort
+> genügt, dass sich beide Seiten auf dasselbe Zertifikat verlassen. Sobald ein
+> Mensch mit einem Browser auf die Web-Applikation zugreift, prüft dieser
+> Browser die ausstellende Stelle — und einem selbst erzeugten Zertifikat
+> vertraut er nicht. Der Benutzer sieht dann eine Zertifikatswarnung vor einem
+> System, in dem Gesprächsaufzeichnungen liegen.
+
+**Für die Praxis heißt das:** Das Zertifikat für die Web-Applikation gehört auf
+die Liste dessen, was der Kunde vor der Installation bereitstellt — aus seiner
+eigenen PKI oder von einer öffentlichen Zertifizierungsstelle.
+
+## Zertifikatswechsel
+
+Ein Zertifikat läuft ab. Das ist kein Störfall, sondern ein Termin — und er
+gehört vorgemerkt, weil die Dienste das Zertifikat über den **Fingerabdruck**
+finden und der sich beim Tausch ändert.
+
+| Schritt | Wer |
+|---|---|
+| Neues Zertifikat beschaffen und in `LocalMachine\My` ablegen | Kunde |
+| **Neue Thumbprints einlesen** | onsoft |
+| Dienste prüfen | gemeinsam |
+
+🔴 **Das geschieht nicht automatisch.** Ein getauschtes Zertifikat allein
+genügt nicht — solange der neue Fingerabdruck nicht eingelesen ist, sucht der
+Dienst weiter nach dem alten. Planen Sie den Tausch deshalb mit onsoft, nicht
+am Wochenende vor dem Ablaufdatum.
+
+## Rechnerzeit
+
+**Die Zeit muss stimmen.** Sie geht an zwei Stellen unmittelbar ein: in die
+Gültigkeitsprüfung des Zertifikats und in die Token-Laufzeit von 15 Minuten.
+Läuft die Uhr eines beteiligten Rechners auseinander, schlagen Anmeldungen
+fehl, ohne dass am Zertifikat etwas falsch wäre.
+
+**NTP ist dafür die vorgesehene Lösung** — alle beteiligten Systeme auf
+dieselbe Zeitquelle.
+
+### Prüfskripte
+
+| Skript | Zweck |
+|---|---|
+| `Inspect-CF5HttpsPrerequisites.ps1` | listet die in Frage kommenden Zertifikate — nur solche mit Verwendungszweck Server Authentication |
+| `Configure-CF5RestHttps.ps1` | richtet HTTPS für den Controller ein; **als Administrator auszuführen** |
+
+## Controller-HTTPS
+
+| Punkt | Wert |
+|---|---|
+| Port | **8013** |
+| Bindung | über HTTP.sys |
+| URL-Reservierung | für `NT AUTHORITY\SYSTEM` |
+| Einrichtung | `Configure-CF5RestHttps.ps1`, als Administrator |
+| Token-Gültigkeit | standardmäßig **15 Minuten** |
+
+## Erreichbarkeit — vor der Installation prüfen
+
+Diese Prüfungen gehören vor die Installation, nicht hinter die Fehlersuche:
+
+| Was | Prüfung |
+|---|---|
+| Der Hostname aus dem Zertifikat ist über **DNS auflösbar** | gilt für alle Clients, die den Dienst aufrufen |
+| Der **Recorder** ist von Controller und Diensten erreichbar | `Test-NetConnection <Recorder> -Port 8016` und `-Port 8086` liefern beide `True` |
+| Der **SQL-Server** ist vom Dienst erreichbar | Port 1433 (Management-Datenbank, Standardport) |
+| **CF5CoreCloud** erreicht den Reporting-Dienst | per HTTPS auf Port 7071 |
+
+## Firewall
+
+| Punkt | Wert |
+|---|---|
+| Regel | eingehend, TCP, Profil **Domäne** |
+| Welche Ports | siehe **Ports und Firewall-Freigaben** |
+| Wer legt sie an | 🔴 **der Administrator, von Hand** |
+
+> **Der Installer greift auf dieser Ebene nicht ein.** Er richtet HTTPS ein,
+> aber er öffnet nichts in der Windows-Firewall. Wer das übersieht, hat einen
+> korrekt konfigurierten Dienst, den niemand erreicht — und sucht den Fehler
+> anschließend beim Zertifikat.
+
+## Nicht unterstützt
+
+- **Zertifikat ohne privaten Schlüssel** — der Dienst läuft dann ohne HTTPS
+- **Aufruf über die IP-Adresse** statt über den Hostnamen aus dem Zertifikat
+- **PFX-Datei oder Passwort in der Konfiguration** — die Dienste arbeiten über
+  den Fingerabdruck
+- **Zertifikat ohne Server Authentication** — das Prüfskript zeigt es nicht an
+- **Ein selbst erzeugtes Zertifikat für die Web-Applikation** — für den Zugriff
+  durch Benutzer wird ein vertrauenswürdiges Zertifikat des Kunden vorausgesetzt
+- **Betrieb ohne verlässliche Zeitsynchronisation** — Zertifikatsgültigkeit und
+  Token-Laufzeit hängen daran
