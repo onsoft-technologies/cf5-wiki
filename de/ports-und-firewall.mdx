@@ -1,0 +1,119 @@
+---
+title: "Ports und Firewall-Freigaben"
+description: "Welche Ports die CF5-Dienste benötigen, in welche Richtung und wofür — als Vorlage für die Firewall-Freigabe."
+---
+
+<Info>Gilt für: CenterForce5 · Controller, Recorder, Logger, Reporting, TAPI, Speicher-Dienste</Info>
+**Kurzantwort.** Welche Ports Sie brauchen, hängt davon ab, auf wie viele
+Rechner die CF5-Dienste verteilt sind. **Laufen alle Dienste auf einem Server,
+müssen die Service-Ports aus dieser Liste gar nicht geöffnet werden** — die
+Dienste erreichen sich dann lokal. Erst bei verteilter Installation wird die
+Tabelle zur Arbeitsanweisung.
+
+🔴 **Die Firewall-Regeln legt der Administrator von Hand an.** Das
+Installationsprogramm greift nicht in die Windows-Firewall ein.
+
+## Einordnung
+
+Diese Seite ist eine **Nachschlagetabelle**, keine Anleitung. Sie sagt, *welcher*
+Port *wofür* geöffnet werden muss — nicht, wie eine Firewall-Regel angelegt wird.
+Die Voraussetzungen an Server und Netz stehen unter
+*Server für die CF5-Gesprächsaufzeichnung*, die Konten und Rechte unter
+*Zugänge und Fernwartung*.
+
+Mehrere Ports sind in der Datenbank oder im Installationsprogramm
+**veränderbar**. Wo das so ist, steht es in der Spalte „Hinweis". Prüfen Sie im
+Zweifel den eingestellten Wert Ihrer Installation, nicht diese Tabelle.
+
+**Übernehmen Sie nur die Zeilen, die zu Ihren installierten Diensten gehören.**
+Eine Portliste vollständig freizugeben, weil sie vollständig dasteht, öffnet
+mehr als nötig.
+
+## Controller
+
+| Port | Protokoll | Richtung | Wofür |
+|---|---|---|---|
+| 8083 | TCP (HTTP) | eingehend auf Controller | WCF-Controller-Dienst |
+| 8093 | TCP (net.tcp) | eingehend auf Controller | WCF-Controller-Dienst (net.tcp) |
+| 8013 | TCP (HTTPS) | eingehend auf Controller | REST-Schnittstelle `/CF5Api/` und Token-Ausstellung |
+
+## Recorder
+
+| Port | Protokoll | Richtung | Wofür | Hinweis |
+|---|---|---|---|---|
+| 8086 | TCP (HTTP) | eingehend auf Recorder | WCF-Recorder-Dienst | |
+| 8096 | TCP (net.tcp) | eingehend auf Recorder | WCF-Recorder-Dienst (net.tcp) | |
+| 8016 | TCP (HTTP) | eingehend auf Recorder (.NET 10) | REST-Schnittstelle des RecorderCore | |
+| 20001 | TCP | eingehend auf Recorder | Recorder-Port | Standardwert, **in der Datenbank änderbar** |
+| 20016 | TCP | eingehend auf Recorder | alternativer Recorder-Port | |
+
+## Logger, TAPI und Trunks
+
+| Port | Protokoll | Richtung | Wofür | Hinweis |
+|---|---|---|---|---|
+| 8080 | TCP (HTTP) | eingehend auf Logger | WCF-Logger-Dienst | |
+| 8090 | TCP (net.tcp) | eingehend auf Logger | WCF-Logger-Dienst (net.tcp) | |
+| 20013 | TCP | eingehend auf TAPI-Server | TAPI-Logger-Port | |
+| 20006 | TCP | eingehend auf Logger | VoIPLogger-Port | |
+| 5060 | UDP/TCP | PBX/SBC → CF5 | SIO-Port — **hierüber werden Trunks terminiert**, unverschlüsselt | |
+| 5061 | TCP (TLS) | PBX/SBC → CF5 | SIO-Port — Trunk-Terminierung über TLS | |
+
+> **Zu 5060 und 5061:** Über diese beiden Ports terminiert CF5 die
+> SIP-Trunks. Sie sind damit nicht „irgendein SIP-Port", sondern der Weg, auf
+> dem die Gespräche überhaupt ankommen. 5061 ist die verschlüsselte Variante.
+
+## Reporting
+
+| Port | Protokoll | Richtung | Wofür | Hinweis |
+|---|---|---|---|---|
+| 7071 | TCP (HTTPS/TLS) | eingehend auf Reporting-Rechner | Reporting-Dienst (gRPC und REST) | |
+| 8071 | TCP (HTTP/h2c) | eingehend auf Reporting-Rechner | Reporting-Dienst **unverschlüsselt** | nur wenn im Installationsprogramm gesetzt |
+
+> **Zu Port 8071:** Das ist der unverschlüsselte Weg zum Reporting-Dienst. Er
+> ist nicht die Voreinstellung und sollte es auch nicht werden. Wer ihn öffnet,
+> überträgt Auswertungen im Klartext.
+
+## Datei-Ablage und Export
+
+| Port | Protokoll | Richtung | Wofür |
+|---|---|---|---|
+| 21 | TCP | eingehend auf FTP-Server | FTP-Standardport |
+| 20091 | TCP | eingehend auf SFTP-Server | gesicherter FTP-Port |
+| 20071 | TCP | eingehend auf SFTP-Server | SFTP Primärspeicher |
+| 20072 | TCP | eingehend auf SFTP-Server | SFTP Archiv |
+| 20073 | TCP | eingehend auf SFTP-Server | SFTP Video |
+| 20074 | TCP | eingehend auf SFTP-Server | SFTP Export |
+
+## Fremdsysteme und Protokollierung
+
+| Port | Protokoll | Richtung | Wofür | Hinweis |
+|---|---|---|---|---|
+| 1433 | TCP | Dienste → SQL-Server | Management-Datenbank | Standardport des SQL-Servers |
+| 389 | TCP | Controller → Domänencontroller | LDAP-Anmeldung | nur bei Nutzung von LDAP |
+| 514 | UDP | Dienste → Syslog-Server | Syslog-Port | nur bei Nutzung von Syslog |
+
+## Die Firewall-Regel anlegen
+
+Die Regeln entstehen **nicht** durch die Installation. Was zu tun ist:
+
+| | |
+|---|---|
+| Richtung | eingehend |
+| Protokoll | TCP, bei 5060 und 514 auch UDP |
+| Profil | Domäne |
+| Ports | nur die Zeilen der Dienste, die auf diesem Rechner laufen |
+
+Bei verteilter Installation lässt sich die Erreichbarkeit anschließend prüfen:
+
+```
+Test-NetConnection <Recorder> -Port 8016
+Test-NetConnection <Recorder> -Port 8086
+```
+
+Beide müssen `True` liefern.
+
+## Nicht genutzt
+
+| Port | Stand |
+|---|---|
+| 7777 | **wird nicht genutzt.** Der Port stand in älteren Unterlagen; es gibt in CF5 keine Funktion dahinter. Nicht freigeben. |
