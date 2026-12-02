@@ -1,5 +1,6 @@
 {
   "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
   "name": "onsoft · CF5 Wiki",
   "description": "Produktdokumentation zu CenterForce5 für Kunden und Partner",
   "colors": {
