@@ -1,0 +1,128 @@
+---
+title: "Server für die CF5-Gesprächsaufzeichnung"
+description: "Hardware, Betriebssystem, Netz und Speicher, die ein CF5-Recording-Server neben der bestehenden Telefonanlage braucht."
+---
+
+<Info>Gilt für: CenterForce5 Recording-Server · kleine bis mittlere Umgebungen</Info>
+**Kurzantwort.** Für die Aufzeichnung wird **neben** die bestehende Telefonanlage
+ein eigener Recording-Server gestellt. Den Server stellt der Kunde bereit;
+onsoft übernimmt Installation, Einrichtung und Test. Für eine kleine bis
+mittlere Umgebung reichen 4 Kerne, 16 GB RAM und ein getrenntes Datenlaufwerk.
+
+## Server-Hardware (Richtwerte)
+
+| Komponente | Richtwert |
+|---|---|
+| Prozessor | 4 physische Kerne (Intel Xeon oder vergleichbar) |
+| Arbeitsspeicher | 16 GB RAM |
+| System-Laufwerk | 120 GB SSD (Betriebssystem, Datenbank, Anwendung) |
+| Daten-Laufwerk | separates Laufwerk für die Aufzeichnungen |
+| Netzwerk | 1 GbE, feste IP-Adresse im LAN der Telefonanlage |
+| Betriebsart | physischer Server oder virtuelle Maschine |
+
+Bei mehr Plätzen oder Kanälen steigen vor allem **Arbeitsspeicher und
+Speicherplatz**. Die konkrete Auslegung nennt onsoft je Projekt; Rechenwege und
+Richtwerte stehen unter *Dimensionierung*.
+
+### Die drei Schwellen — und sie liegen nicht beieinander
+
+Drei Fragen werden oft zu einer vermischt. Sie haben verschiedene Antworten:
+
+| Frage | Schwelle |
+|---|---|
+| Wann reichen 4 Kerne nicht mehr? | **ab rund 100 Kanälen** |
+| Wann gehört die Datenbank auf einen eigenen Server? | **ab rund 50 Kanälen** |
+| Wann reicht SQL Express nicht mehr? | **nicht an einer Kanalzahl** — siehe unten |
+
+Eine Faustregel je Kanal für die Kerne gibt es nicht. Die Auslegung wird je
+Projekt gerechnet, nicht aus einer Formel abgelesen.
+
+> Dass es keine Faustregel gibt, ist keine Auskunftslücke. Die Last hängt davon
+> ab, welche Dienste auf demselben Rechner liegen, ob komprimiert wird und ob
+> parallel ausgewertet wird. Eine Zahl je Kanal würde in der einen Umgebung zu
+> klein und in der anderen zu groß ausfallen.
+
+## Betriebssystem und Software
+
+| Bereich | Anforderung |
+|---|---|
+| Betriebssystem | **Windows Server 2025 oder 2022** (64 Bit) — beide voll unterstützt |
+| Datenbank | Microsoft SQL Server — zur Edition siehe unten |
+| Webserver | Internet Information Services (IIS) |
+| Laufzeit | **.NET 4.8 und .NET 10 (Core)** — je nach Dienst |
+| Zeitsynchronisation | NTP gegen eine gemeinsame Zeitquelle |
+
+### Zu .NET
+
+CF5 besteht aus mehreren Diensten, und sie sind nicht alle gleich alt. Welche
+Laufzeit ein Dienst braucht, hängt vom Dienst ab — der RecorderCore etwa läuft
+auf **.NET 10**, ältere Dienste auf **.NET 4.8**. Deshalb müssen zum heutigen
+Stand **beide** auf dem Server vorhanden sein.
+
+> **Das ist ein Übergangszustand.** Nach Abschluss der Migration wird .NET 4.8
+> nicht mehr benötigt. Bis dahin ist es keine Altlast, sondern Voraussetzung.
+
+### Zur Datenbank-Edition
+
+🔴 **Die Grenze von SQL Server Express liegt nicht bei einer Datenmenge.** Sie
+liegt bei **fehlenden Funktionen**. Datenbankgröße und Anzahl der
+Aufzeichnungen sind dafür nachrangig.
+
+Was Express **nicht** kann:
+
+| Fehlende Funktion | Wann sie gebraucht wird |
+|---|---|
+| **Datenbankspiegelung** | wenn Hochverfügbarkeit der Datenbank zugesagt werden muss |
+| **Load-Balancing** | bei Lastverteilung über mehrere Instanzen |
+| **automatisierte Maintenance-Werkzeuge** | wenn Pflege und Wartung nicht von Hand laufen sollen |
+
+| Fall | Was es braucht |
+|---|---|
+| keine der drei Funktionen gebraucht | SQL Server **Express** genügt |
+| eine davon gebraucht | **Standard** oder **Enterprise** |
+| Kunde stellt einen eigenen SQL-Server-Cluster | ebenfalls möglich und von onsoft akzeptiert |
+
+> **Warum das wichtig ist:** Die Frage „wie viele Kanäle verträgt Express?" ist
+> die falsche Frage. Eine kleine Installation mit zehn Plätzen braucht Standard,
+> wenn sie Datenbankspiegelung zusagen muss. Eine große kommt mit Express aus,
+> wenn sie keine der drei Funktionen braucht.
+
+> **Zur Zeitsynchronisation:** Eine Aufzeichnung ohne verlässlichen Zeitstempel
+> ist als Nachweis wenig wert. Die Zeit muss stimmen; alle beteiligten Systeme
+> sollten auf dieselbe Quelle zeigen. **NTP ist dafür die vorgesehene Lösung.**
+
+## Netzwerk und Integration
+
+| Bereich | Anforderung |
+|---|---|
+| Anbindung Telefonanlage | Netzwerkzugang des Recording-Servers zur Telefonanlage |
+| Aufzeichnung | Mitschnitt der Sprachkanäle (SIP/RTP) |
+| Ports/Firewall | siehe **Ports und Firewall-Freigaben** — dort steht jeder Port einzeln |
+| Namensauflösung | DNS-Auflösung im LAN, stabile Verbindung |
+
+Die vollständige Portliste steht in einem eigenen Artikel, weil sie je nach
+installierten Diensten anders ausfällt: **Ports und Firewall-Freigaben**. Dort
+steht auch, dass die **Firewall-Regeln vom Administrator angelegt werden** —
+nicht vom Installationsprogramm.
+
+## Bereitstellung
+
+Der Recording-Server wird **durch den Kunden** bereitgestellt und nach diesem
+Profil vorbereitet. **onsoft** übernimmt Installation, Einrichtung und Test der
+Aufzeichnung.
+
+## Nicht unterstützt
+
+Alles, was von den Festlegungen oben abweicht, ist nicht geprüft und damit
+nicht zugesagt:
+
+- Betriebssysteme **außer Windows Server 2025 und 2022** (64 Bit)
+- Datenbanken **außer Microsoft SQL Server**
+- **SQL Server Express**, wenn Datenbankspiegelung, Load-Balancing oder
+  automatisierte Wartung gebraucht werden — die Edition kann das nicht
+- Betrieb **ohne getrenntes Datenlaufwerk** — die Aufzeichnungen gehören nicht
+  auf das Systemlaufwerk
+- Betrieb **ohne feste IP-Adresse** im LAN der Telefonanlage
+- Betrieb **ohne .NET 4.8**, solange die Migration nicht abgeschlossen ist
+
+> Nicht geprüft heißt nicht „geht nicht". Es heißt: onsoft sagt dafür nichts zu.
