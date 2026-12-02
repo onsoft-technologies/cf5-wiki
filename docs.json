@@ -1,72 +1,50 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "onsoft · CF5 Wiki",
+  "description": "Produktdokumentation zu CenterForce5 für Kunden und Partner",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#1C2B48",
+    "light": "#8FA6CC",
+    "dark": "#1C2B48"
   },
-  "favicon": "/favicon.svg",
   "navigation": {
-    "pages": [
+    "languages": [
       {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
+        "language": "de",
+        "default": true,
+        "groups": [
+          {
+            "group": "Start",
+            "pages": [
+              "de/index"
+            ]
+          },
+          {
+            "group": "Systemvoraussetzungen & Kompatibilität",
+            "pages": [
+              "de/https-zertifikate",
+              "de/systemvoraussetzungen-recording-server"
+            ]
+          },
+          {
+            "group": "Referenz",
+            "pages": [
+              "de/ports-und-firewall"
+            ]
+          }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:support@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
     ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "website": "https://www.onsoft.de"
+    }
+  },
+  "seo": {
+    "indexing": "all",
+    "metatags": {
+      "canonical": "https://wiki.onsoft.de"
     }
   }
 }
