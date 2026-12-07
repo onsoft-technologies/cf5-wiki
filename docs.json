@@ -24,12 +24,14 @@
             "group": "Systemvoraussetzungen & Kompatibilität",
             "pages": [
               "de/https-zertifikate",
-              "de/systemvoraussetzungen-recording-server"
+              "de/systemvoraussetzungen-recording-server",
+              "de/teams-connector-voraussetzungen"
             ]
           },
           {
             "group": "Referenz",
             "pages": [
+              "de/aufzeichnungsregeln-trigger",
               "de/ports-und-firewall"
             ]
           }
