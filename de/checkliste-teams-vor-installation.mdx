@@ -1,0 +1,169 @@
+---
+title: "Checkliste vor der Installation — Teams-Aufzeichnung und Click to Dial"
+description: "Was der Kunde vor dem Installationstermin für Teams-Aufzeichnung und Click to Dial bereitstellen und entscheiden muss — Berechtigungen, Lizenzen, Azure, DNS, Netz und Recht."
+---
+
+<Info>Gilt für: CF5 Teams-Aufzeichnung (RecBot) · CF5 Teams Click to Dial (ClickToDialBot)</Info>
+**Kurzantwort.** Diese Liste sammelt alles, was **nur der Kunde** erledigen
+oder entscheiden kann: Berechtigungen in Microsoft 365, Lizenzen, Azure, DNS,
+Netzwerk und die rechtlichen Fragen zur Aufzeichnung. **Fehlt einer dieser
+Punkte, steht die Installation still.**
+
+## Ziel
+
+Den Installationstermin so vorzubereiten, dass er stattfinden kann. Die beiden
+häufigsten Stolpersteine sind die fehlende **Administratorzustimmung** und die
+**Teams-Richtlinie, die erst nach einigen Stunden wirkt** — beides lässt sich
+nicht am Termin selbst nachholen.
+
+> Bitte senden Sie die ausgefüllte Liste **spätestens fünf Werktage vor dem
+> Installationstermin** an onsoft zurück.
+
+## Voraussetzungen
+
+**Welche Abschnitte für Sie gelten:**
+
+| Abschnitt | Wann |
+|---|---|
+| 1 bis 4 | **immer** |
+| 5 | nur bei Teams-**Aufzeichnung** (RecBot) |
+| 6 | nur bei Teams **Click to Dial** (ClickToDialBot) |
+| 7 | CenterForce — immer |
+
+Punkte mit **[VM]** gelten nur, wenn der Bot auf einer virtuellen Maschine in
+**Ihrem eigenen Azure** läuft. Das ist derzeit das dokumentierte
+Betriebsmodell.
+
+🔴 **Tragen Sie keine Passwörter, Client-Secrets oder Schlüssel in diese Liste
+ein.** Geheime Werte werden beim Termin direkt im Azure Key Vault oder im
+CenterForce-Dialog hinterlegt.
+
+Die **Recording-Server-Seite** von CenterForce steht in einer eigenen Liste:
+*Checkliste vor der Installation* (Windows, SQL Server, Ports, Zertifikate).
+
+## Schritte
+
+### 1 · Ansprechpartner und Rollen
+
+Diese Rollen müssen am Installationstermin **erreichbar** sein. Eine Person
+kann mehrere Rollen haben.
+
+| | Rolle | Wofür |
+|---|---|---|
+| 1.1 | Projektverantwortlicher | Termine, Entscheidungen, Abnahme |
+| 1.2 | **Globaler Administrator** in Microsoft Entra (oder Administrator für privilegierte Rollen) | App-Registrierungen, Administratorzustimmung für Graph-Anwendungsberechtigungen |
+| 1.3 | Teams-Administrator | Ressourcenkonto und Teams-Richtlinie anlegen |
+| 1.4 | Gruppen- oder Benutzeradministrator | Entra-Gruppe der aufzuzeichnenden Benutzer pflegen |
+| 1.5 | **[VM] Besitzer** des Azure-Abonnements | VM, Key Vault, Speicher, Azure Bot anlegen |
+| 1.6 | Verwalter der DNS-Zone | DNS-Eintrag für den Bot |
+| 1.7 | Netzwerk / Firewall | Freigaben nach Abschnitt 4 |
+| 1.8 | CenterForce-Operator mit Zugriff auf das Kundenmenü | Einstellungen in CF5 |
+| 1.9 | Datenschutzbeauftragter, ggf. Betriebsrat | Freigabe der Aufzeichnung (5.2) |
+
+🔴 **Zu 1.5:** „Mitwirkender" genügt **nicht** — die Einrichtungsskripte
+weisen Rollen zu und brauchen dafür den Besitzer.
+
+### 2 · Umfang
+
+- Welche Module: Aufzeichnung, Click to Dial oder beide
+- Anzahl der Benutzer
+- Erwartete gleichzeitige Gespräche zur Spitzenzeit
+- Aufzeichnung: nur Audio, oder auch Video und Bildschirmfreigabe
+- Click to Dial: nur Teams-Benutzer des eigenen Tenants, oder auch Rufnummern
+- Wunschtermin und mögliches Wartungsfenster
+
+### 3 · Microsoft 365, Entra und Azure
+
+| | Punkt | Warum nötig |
+|---|---|---|
+| 3.1 | Tenant-Name bzw. primäre Domain | Zuordnung der App-Registrierungen |
+| 3.2 | Domain in Entra **verifiziert**, unter der das Ressourcenkonto angelegt wird | Teams-Ressourcenkonten brauchen eine verifizierte Domain |
+| 3.3 | 🔴 **Administratorzustimmung für Graph-Anwendungsberechtigungen ist im Unternehmen erlaubt** | Ohne Zustimmung kann der Bot keine Rufe annehmen oder aufbauen |
+| 3.4 | Richtlinien für bedingten Zugriff auf Dienst-Identitäten, Standortsperren? | Können die Anmeldung der Bots blockieren |
+| 3.5 | [VM] Azure-Abonnement für die Bot-Ressourcen | Hier entstehen VM, Key Vault, Speicher, Azure Bot |
+| 3.6 | [VM] Region — Standard `Germany West Central` | Datenhaltung in der EU, Latenz |
+| 3.7 | [VM] vCPU-Kontingent für eine VM mit **4 vCPU** (`Standard_D4s_v4`) | Die Teams-Medienbibliothek braucht diese Leistung; **B-Serien sind ungeeignet** |
+| 3.8 | [VM] Azure Policy erlaubt öffentliche IP, Netzwerksicherheitsgruppe, Key Vault, Speicherkonto | Sonst schlagen die Einrichtungsskripte fehl |
+| 3.9 | [VM] Laufende Azure-Kosten sind freigegeben | Kostenträger klären — onsoft nennt die aktuellen Richtwerte im Projekt |
+| 3.10 | [VM] Namensvorgaben für Azure-Ressourcen | Key Vault und Speicherkonto brauchen **weltweit eindeutige** Namen |
+
+### 4 · DNS, Zertifikat und Netzwerk
+
+| | Punkt | Warum nötig |
+|---|---|---|
+| 4.1 | Öffentlicher **DNS-Name** für den Bot | Teams erreicht den Bot nur über einen öffentlichen Namen mit gültigem Zertifikat |
+| 4.2 | DNS-A-Eintrag kann **am Installationstag** gesetzt werden | Die öffentliche IP entsteht erst bei der Einrichtung |
+| 4.3 | [VM] Let's Encrypt erlaubt — sonst eigenes Zertifikat für den DNS-Namen | TLS für alle Bot-Ports |
+| 4.4 | E-Mail-Adresse für Ablaufwarnungen (Funktionspostfach) | Let's-Encrypt-Konto |
+| 4.5 | [VM] **Eingehend aus dem Internet zur VM:** TCP 80, 443, 8445, 9443 | 80 Zertifikatsprüfung · 443 Signalisierung · 8445 Medien der Aufzeichnung · 9443 Click to Dial |
+| 4.6 | **Ausgehend vom CenterForce-Server** (CF5Controller) HTTPS zu `login.microsoftonline.com`, `graph.microsoft.com`, `<Speicherkonto>.blob.core.windows.net` | Import der Aufnahmen und Benutzerabgleich |
+| 4.7 | Click to Dial: vom CenterForce-Server **ausgehend zum Bot auf TCP 9443** | CF5 beauftragt den Bot mit dem Ruf |
+| 4.8 | Proxy zwischen CenterForce-Server und Internet? Adresse, Anmeldung nötig? | Für die Konfiguration des CF5Controllers |
+
+### 5 · Teams-Aufzeichnung (RecBot)
+
+#### 5.1 Benutzer und Lizenzen
+
+| | Punkt |
+|---|---|
+| 5.1.1 | Aufzuzeichnende Benutzer haben **M365 E3/E5, A3/A5 oder Business Premium** (EU-Varianten „no Teams" mit separater Teams-Lizenz gehen auch) — Microsoft-Voraussetzung für Compliance-Aufzeichnung |
+| 5.1.2 | **Entra-Gruppe** der aufzuzeichnenden Benutzer, mit Mitgliederliste. Die Teams-Richtlinie wird dieser Gruppe zugewiesen; dieselbe Gruppe liefert die Agenten in CF5 |
+| 5.1.3 | **UPN des Bot-Ressourcenkontos** — Teams leitet die Aufzeichnung an dieses Konto |
+| 5.1.4 | Name der **Teams-Richtlinie** (Compliance-Recording-Policy) |
+| 5.1.5 | 🔴 Nach der Zuweisung kann es **mehrere Stunden** dauern, bis die Richtlinie wirkt. Testbenutzer deshalb **vor** dem Termin festlegen |
+| 5.1.6 | **Zwei Testbenutzer** für die Abnahme: ein aufgezeichneter, ein Gesprächspartner |
+
+#### 5.2 Recht und Datenschutz
+
+> **Diese Punkte entscheidet der Kunde. onsoft gibt keine Rechtsberatung.**
+
+| | Punkt |
+|---|---|
+| 5.2.1 | Rechtsgrundlage der Aufzeichnung geklärt, ggf. Betriebsvereinbarung |
+| 5.2.2 | Information der Gesprächspartner geregelt — **Teams zeigt allen Teilnehmern einen Aufzeichnungshinweis** |
+| 5.2.3 | Aufbewahrungsfrist der Aufnahmen in CenterForce |
+| 5.2.4 | [VM] Wie lange bleiben lokale Kopien auf der VM nach dem Upload? (Standard 30 Tage, 0 = unbegrenzt) |
+| 5.2.5 | [VM] Wie lange sind gelöschte Aufnahmen wiederherstellbar? (Standard 7 Tage, 0 = aus) |
+| 5.2.6 | Bekannt: **Chat-Nachrichten werden nicht aufgezeichnet** — nur Audio, Video und Bildschirmfreigabe |
+
+### 6 · Teams Click to Dial (ClickToDialBot)
+
+| | Punkt |
+|---|---|
+| 6.1 | **UPN des Bot-Ressourcenkontos** — der Bot ruft unter diesem Konto an |
+| 6.2 | Agentenliste: Teams-Anmeldename (UPN) und zugehöriger CenterForce-Benutzer |
+| 6.3 | 🔴 Bekannt: Als Teams-Ziel gehen **nur Benutzer des eigenen Tenants**, keine Benutzer anderer Firmen (Federation) |
+| 6.4 | Nur bei Rufnummern: Lizenz **Microsoft Teams Phone Resource Account** für das Ressourcenkonto |
+| 6.5 | Nur bei Rufnummern: Telefonie-Anbindung — **Calling Plan**, **Operator Connect** oder **Direct Routing** |
+| 6.6 | Nur bei Rufnummern: Rufnummer und Nutzungsort (Land) — wird als Absendernummer angezeigt |
+| 6.7 | Zwei Testbenutzer, bei Rufnummern zusätzlich eine Testrufnummer |
+
+### 7 · CenterForce
+
+| | Punkt |
+|---|---|
+| 7.1 | 🔴 Installierte CenterForce-Version. Benötigt: **Datenbankschema 7.58** (Aufzeichnung) bzw. **7.59** (Click to Dial). Das Update läuft beim Start des CF5Controllers |
+| 7.2 | Server mit dem CF5Controller, und Fernwartungszugriff für onsoft am Termin |
+| 7.3 | CenterForce-**Mandant**, in den importiert bzw. aus dem gewählt wird — Einstellungen gelten pro Mandant |
+| 7.4 | Aufzeichnung: Ab welcher **Agenten-ID** werden neue Agenten aus der Entra-Gruppe angelegt? |
+| 7.5 | Ausreichend **Speicherplatz** auf dem CenterForce-Server für die Aufnahmen |
+
+### 8 · Bestätigung
+
+- Alle Pflichtpunkte erledigt bzw. beantwortet
+- Ansprechpartner aus Abschnitt 1 sind am Termin erreichbar
+- Ort, Datum, Unterschrift
+
+## Ergebnis
+
+Wenn die Abschnitte 1 bis 4 und 7 ausgefüllt sind — und je nach Modul 5
+und/oder 6 — kann der Installationstermin stattfinden.
+
+> **Die drei Punkte, an denen Termine in der Praxis scheitern:** die fehlende
+> Administratorzustimmung (3.3), die Teams-Richtlinie, die erst nach Stunden
+> wirkt (5.1.5), und die nicht getroffene Entscheidung zur Aufbewahrungsfrist
+> (5.2.3).
+
+**Das ausfüllbare Formular** gibt es bei onsoft als Datei in **Deutsch,
+Englisch und Türkisch**. Die Eingaben bleiben dabei im Browser; zum
+Zurücksenden drucken oder als PDF speichern.
