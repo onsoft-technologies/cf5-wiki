@@ -29,6 +29,12 @@
             ]
           },
           {
+            "group": "Installation & Konfiguration",
+            "pages": [
+              "de/checkliste-teams-vor-installation"
+            ]
+          },
+          {
             "group": "Referenz",
             "pages": [
               "de/aufzeichnungsregeln-trigger",
