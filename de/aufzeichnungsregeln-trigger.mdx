@@ -1,0 +1,177 @@
+---
+title: "Aufzeichnungsregeln — Primary, Secondary und Delete Trigger"
+description: "Die drei Regelarten, mit denen CF5 festlegt, was aufgezeichnet wird, was davon tatsächlich gespeichert wird und wann Aufzeichnungen wieder verschwinden."
+---
+
+<Info>Gilt für: CF5 CoreCloud · Bereich System</Info>
+**Kurzantwort.** Drei Regelarten unter **System**. Sie wirken **nicht
+nebeneinander, sondern kaskadiert**: Der **Primary Trigger** entscheidet, ob
+überhaupt aufgezeichnet wird. Der **Secondary Trigger** verfeinert innerhalb
+dessen. Der **Delete Trigger** bestimmt, wann wieder gelöscht wird.
+
+## Einordnung
+
+Dies ist eine **Feldreferenz**, keine Anleitung. Sie sagt, welche Angaben eine
+Regel hat und was sie bedeuten — nicht, welche Regel Sie einrichten sollten.
+Welche Aufzeichnung in Ihrem Haus zulässig und geboten ist, entscheidet Ihre
+Rechts- und Compliance-Seite, nicht diese Seite.
+
+Die drei Regelarten sind **getrennte Listen**, keine Reiter derselben Maske.
+Das ist wichtiger, als es klingt: Wer nur die Aufzeichnungsregel pflegt, hat
+Aufzeichnungen ohne festgelegtes Ende.
+
+## 🔴 Die Kaskade — der Punkt, an dem die meisten Missverständnisse entstehen
+
+**Primary und Secondary Trigger sind kaskadiert, nicht additiv.**
+
+> **Ist der Primary Trigger nicht erfüllt, gibt es keine Aufzeichnung** —
+> gleichgültig, was im Secondary Trigger steht.
+
+Der Secondary Trigger kann also nichts hinzufügen, was der Primary nicht
+zulässt. Er wirkt **innerhalb** dessen, was der Primary durchlässt.
+
+**Das übliche Vorgehen folgt daraus:** Der Primary Trigger wird weit gestellt —
+auf „alles aufzeichnen" — und die eigentliche Steuerung läuft über den
+Secondary Trigger.
+
+| Vorstellung | Was tatsächlich gilt |
+|---|---|
+| Secondary zeichnet *zusätzlich* auf → doppelter Speicher | ❌ |
+| Secondary zeichnet *stattdessen* auf → verlagerter Speicher | ❌ |
+| **Secondary verfeinert innerhalb des Primary → der Primary ist die Obergrenze** | ✅ |
+
+Für die Auslegung heißt das: Der Speicherbedarf richtet sich nach dem, was der
+**Primary** durchlässt, nicht nach der Summe beider Regeln. Rechenwege stehen
+unter *Dimensionierung*.
+
+## Primary Trigger — die Grundentscheidung
+
+| Feld | Bedeutung |
+|---|---|
+| **Name** | Bezeichnung der Regel |
+| **Direction** | auf welche Anrufrichtung die Regel wirkt |
+| **Trigger Type** | ob und wie aufgezeichnet wird |
+
+**Wählbare Werte:**
+
+| Feld | Werte |
+|---|---|
+| Direction | `Outbound` · `Inbound` |
+| Trigger Type | `Two-Way Recording` · `No Recording` |
+
+Die mitgelieferte Regel **Default** zeigt *Any Calls* und *Two-Way Recording
+(PERMANENT)*.
+
+Neue Grundregeln werden über den **New**-Knopf in dieser Liste angelegt.
+
+> **„Two-Way" heißt beide Gesprächsrichtungen, nicht zwei Teilnehmer.** Die
+> Unterscheidung schlägt direkt auf den Speicherbedarf durch: Eine
+> Stereo-Aufzeichnung mit getrennten Richtungen belegt doppelt so viel wie
+> eine Mono-Zusammenmischung. Die Formattabelle steht unter *Speicherbedarf
+> der Aufzeichnungen*.
+
+## Secondary Trigger — verfeinern, befristen, begrenzen
+
+| Feld | Bedeutung |
+|---|---|
+| **Profile** | für welches Berechtigungsprofil die Regel gilt |
+| **Projects** | für welche Projekte sie gilt |
+| **Created** | Anlagezeitpunkt |
+| **Begin** | Beginn des Zeitfensters |
+| **End** | Ende des Zeitfensters |
+| **Audio Count** | **Obergrenze** für Audioaufzeichnungen |
+| **Video Count** | **Obergrenze** für Videoaufzeichnungen |
+
+**Wählbare Werte:**
+
+| Feld | Werte |
+|---|---|
+| Direction | `Outbound` · `Inbound` |
+| Trigger Type | `Two-Way` · `One-Way Agent` · `One-Way Customer` · `No Recording` |
+
+`Audio Count` und `Video Count` sind **Vorgaben für Obergrenzen**, keine
+Zähler des bereits Aufgezeichneten. Zusammen mit `Begin` und `End` läuft eine
+Secondary-Regel damit von selbst aus — zeitlich oder nach erreichter Anzahl.
+
+> **Hier liegt die feinere Steuerung.** Der Secondary Trigger kennt vier
+> Aufzeichnungsarten statt zwei: Neben beidseitig und gar nicht auch
+> **einseitig Agent** und **einseitig Kunde**. Wer nur die Agentenseite
+> aufzeichnen darf oder will, stellt das hier ein — nicht im Primary Trigger.
+
+## Delete Trigger — wann es wieder verschwindet
+
+| Feld | Bedeutung |
+|---|---|
+| **Profile** | für welches Berechtigungsprofil die Regel gilt |
+| **Projects** | für welche Projekte sie gilt |
+| **Created** | Anlagezeitpunkt |
+| **Info-Flag** | Kennzeichen der Aufzeichnung, über das gelöscht wird |
+| **Time span unit** | Einheit der Frist |
+| **Intervall** | Anzahl der Einheiten |
+
+**Time span unit — wählbare Einheiten:**
+
+`Minuten` · `Stunden` · `Tage` · `Wochen` · `Monate` · `Quartale` · `Jahre`
+
+**Time span unit** und **Intervall** zusammen ergeben die Frist — die Einheit
+und ihre Anzahl stehen in zwei getrennten Feldern.
+
+### Das Info-Flag
+
+Aufzeichnungen werden mit einem **Info-Flag getaggt**. Beispiele für solche
+Kennzeichen:
+
+- mit Aufzeichnung
+- ohne Aufzeichnung
+- mit Bewertung
+- Opt-in
+
+**Über diese Kennzeichen lässt sich das Löschen steuern.** Damit kann eine
+Löschregel gezielt auf eine Teilmenge wirken — etwa nur auf Gespräche mit
+Einwilligung, oder nur auf bewertete Gespräche.
+
+### Was der Delete Trigger löscht — und was der Audio-Cleanup löscht
+
+🔴 **Das sind zwei verschiedene Mechanismen.** Sie werden regelmäßig
+verwechselt, und der Unterschied ist für die Compliance-Seite erheblich:
+
+| | Delete Trigger | Audio-Cleanup |
+|---|---|---|
+| **Was** | **alles, was zu dieser Sitzung gehört** | nur die Audioaufzeichnungen im Primärspeicher |
+| **Warum** | Aufbewahrungsfrist abgelaufen | Platz für neue Aufzeichnungen schaffen |
+| **Dokumentiert** | **ja**, die Löschung wird dokumentiert | — |
+| **Steuerung** | Regel mit Profil, Projekt, Info-Flag und Frist | Dienst, läuft planmäßig |
+
+Der **Delete Trigger** ist die Aufbewahrungsregel: Er entfernt den gesamten
+Datenbestand zur Sitzung und dokumentiert das.
+
+Der **Audio-Cleanup** ist Speicherbewirtschaftung: Er räumt Audiodateien aus
+dem Primärspeicher, damit dort Platz bleibt.
+
+> 🔴 **Das ist die Stelle, nach der ein Compliance-Prüfer zuerst fragt.** Die
+> Aufbewahrungsfrist ist keine globale Einstellung und kein Vertragswert — sie
+> ist eine Regel in dieser Liste, mit Geltungsbereich über Profil, Projekt und
+> Info-Flag. Wer sie nicht anlegt, hat keine Frist festgelegt, sondern nur
+> keine Löschung eingerichtet. Das ist nicht dasselbe, und im Zweifel ist es
+> das Gegenteil von dem, was die Regulierung verlangt.
+
+## Gemeinsame Bedienelemente
+
+In allen drei Listen:
+
+| Element | Wirkung |
+|---|---|
+| **New** / **Add a row** | neue Regel anlegen |
+| **Column Chooser** | Spalten der Liste ein- und ausblenden |
+| **Info** | Hinweise zur Liste |
+
+## Nicht unterstützt
+
+- **Aufzeichnung ohne Löschregel** ist technisch möglich, aber in einer
+  regulierten Umgebung keine Konfiguration, sondern eine offene Flanke
+- **Eine Secondary-Regel ohne passenden Primary Trigger** bleibt wirkungslos —
+  ohne erfüllten Primary gibt es keine Aufzeichnung
+- Die Frist steht in **zwei Feldern** (Einheit und Anzahl) — eine Angabe
+  allein ergibt keine Frist
+- **Audio-Cleanup ersetzt keine Löschregel.** Er schafft Platz, er erfüllt
+  keine Aufbewahrungsvorgabe
