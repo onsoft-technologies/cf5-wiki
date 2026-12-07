@@ -54,13 +54,15 @@ mehr als nötig.
 | 8080 | TCP (HTTP) | eingehend auf Logger | WCF-Logger-Dienst | |
 | 8090 | TCP (net.tcp) | eingehend auf Logger | WCF-Logger-Dienst (net.tcp) | |
 | 20013 | TCP | eingehend auf TAPI-Server | TAPI-Logger-Port | |
-| 20006 | TCP | eingehend auf Logger | VoIPLogger-Port | |
-| 5060 | UDP/TCP | PBX/SBC → CF5 | SIO-Port — **hierüber werden Trunks terminiert**, unverschlüsselt | |
-| 5061 | TCP (TLS) | PBX/SBC → CF5 | SIO-Port — Trunk-Terminierung über TLS | |
+| 20006 | TCP | Recorder → Logger | VoIPLogger-Port — hierüber verbindet und kommuniziert der Recorder mit dem Logger | **nur nötig, wenn Recorder und Logger auf verschiedenen Maschinen laufen** — dann auf der **Logger**-Maschine öffnen |
+| 5060 | UDP/TCP | PBX/SBC → Logger | **SIP-Trunk-Terminierung** am SIP-Proxy des Loggers, unverschlüsselt | |
+| 5061 | TCP (TLS) | PBX/SBC → Logger | **SIP-Trunk-Terminierung** über TLS | |
 
-> **Zu 5060 und 5061:** Über diese beiden Ports terminiert CF5 die
-> SIP-Trunks. Sie sind damit nicht „irgendein SIP-Port", sondern der Weg, auf
-> dem die Gespräche überhaupt ankommen. 5061 ist die verschlüsselte Variante.
+> **Zu 5060 und 5061:** An diesen beiden Ports werden die **SIP-Trunks vom
+> SIP-Proxy des Loggers terminiert**. Der Proxy läuft **im Logger** — wird
+> über SIPREC aufgezeichnet, lauscht er auf genau diesen Ports. Sie sind damit
+> nicht „irgendein SIP-Port", sondern der Weg, auf dem die Gespräche überhaupt
+> ankommen. 5061 ist die verschlüsselte Variante.
 
 ## Reporting
 
