@@ -1,0 +1,57 @@
+---
+title: "Voraussetzungen des CF5 Teams Connectors"
+description: "Berechtigungen, Admin-Consent und technische Eckwerte, die der CF5 Teams Connector in Microsoft 365 voraussetzt."
+---
+
+<Info>Gilt für: CF5 Teams Connector v1.1.0 · Microsoft Graph Calls API v1.0</Info>
+**Kurzantwort.** Fünf App-Berechtigungen mit Admin-Consent, ein App-only-Zugang über den Client-Credentials-Flow und eine öffentlich erreichbare HTTPS-Callback-URL. Der Connector arbeitet serverseitig — die Nutzer müssen nichts tun und nichts bestätigen.
+
+## Was der Connector ist
+
+Der **CF5 Teams Connector** verbindet Microsoft Teams über die **Graph Cloud Communications / Calls API v1.0** mit CenterForce5. Zwei Funktionen: **Systemanrufe/Dialer** und **serverseitiges Routing** eingehender Anrufe — also das *Wählen* und das *Verteilen*.
+
+Das **Aufzeichnen** von Teams-Gesprächen übernimmt der RecBot, der über eine Microsoft-Compliance-Richtlinie eingeladen wird. Beides gehört bei ausgehenden Gesprächen zusammen. Der Aufzeichnungsteil steht in einem eigenen Artikel: **Teams-Aufzeichnung mit dem RecBot**.
+
+## Die fünf App-Berechtigungen
+
+| Berechtigung | Wofür |
+|---|---|
+| `Calls.Initiate.All` | Anrufe aufbauen |
+| `Calls.AccessMedia.All` | auf die Medienströme zugreifen |
+| `Calls.JoinGroupCall.All` | an Gruppenanrufen teilnehmen |
+| `CallRecords.Read.All` | Anrufdatensätze lesen |
+| `User.Read.All` | Benutzer auflösen (nur lesend) |
+
+🔴 **Admin-Consent ist Pflicht** für alle fünf. Ohne die Zustimmung eines Microsoft-365-Administrators funktioniert nichts.
+
+## Technische Eckwerte
+
+| Punkt | Wert |
+|---|---|
+| Auth-Fluss | App-only, Client-Credentials mit Token-Cache |
+| Callback | öffentliche HTTPS-URL `/api/callback` |
+| Antwortzeit bei Recording-Einladungen | **5 Sekunden** |
+| Langläufer-Signal | `keepAlive`, Standardintervall 15 Minuten |
+| Laufzeit | Node ≥ 22 |
+| Stand | **v1.1.0** — derzeit die einzige und damit die ausgelieferte Version |
+| Betrieb | Windows-Dienst, systemd oder Docker |
+
+> **Warum der Token-Cache nicht optional ist:** Bei einer Recording-Einladung bleiben **fünf Sekunden** zum Antworten. Wer in diesem Fenster erst ein Token holt, verliert das Rennen. Aus demselben Grund sollte der Server geografisch nah am Tenant stehen.
+
+## Einrichtung — wo es gemacht wird
+
+- `entra.microsoft.com` — App-Registrierung und Berechtigungen
+- `portal.azure.com`
+- Teams PowerShell (`Connect-MicrosoftTeams`)
+
+## Bekannte Einschränkungen von Microsoft
+
+- Ausgehende Agenten-Anrufe sind nach aktuellem Stand **noch nicht** der Queue-Compliance zugeordnet (offene Microsoft-Limitierung).
+- Microsoft hat mit **MC1459141** eine Teams-Richtlinie eingeführt, die Bot-Anwendungen erkennen und blockieren kann (`ExternalBotAccessMode`). Nach bisherigem Kenntnisstand werden **policy-basierte** Compliance-Recorder über das Teams-Backend eingeladen, erscheinen nie in der Lobby und liegen damit außerhalb dieser Erkennung. Beobachtet wird es trotzdem.
+
+## Nicht unterstützt
+
+- **Ohne Admin-Consent** auf alle fünf Berechtigungen arbeitet der Connector nicht
+- **Node unter Version 22** — ältere Laufzeiten sind abgekündigt
+- **Callback-URL ohne öffentliches HTTPS** — Microsoft stellt dann nicht zu
+- **Delegierte Berechtigungen statt App-only** — der Connector arbeitet ohne angemeldeten Nutzer
